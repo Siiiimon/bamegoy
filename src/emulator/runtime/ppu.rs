@@ -57,3 +57,47 @@ fn read_tile(bus: &mut Bus, base_index: u16) -> Tile {
 
     Box::new(tile)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_render_tile() {
+        let mut bus = Bus::new();
+        // https://www.huderlem.com/demos/gameboy2bpp.html
+        let in_tile: Vec<u8> = vec![
+            0x7C, 0x7C, 0x00, 0xC6, 0xC6, 0x00, 0x00, 0xFE, 0xC6, 0xC6, 0x00, 0xC6, 0xC6, 0x00,
+            0x00, 0x00,
+        ];
+
+        in_tile
+            .iter()
+            .enumerate()
+            .for_each(|(i, b)| bus.write_byte((0x8000 + i) as u16, *b).unwrap());
+
+        let white = BG_PALETTE[0];
+        let light_gray = BG_PALETTE[1];
+        let dark_gray = BG_PALETTE[2];
+        let black = BG_PALETTE[3];
+        let expected: Vec<u32> = vec![
+            white, black, black, black, black, black, white, white, dark_gray, dark_gray, white,
+            white, white, dark_gray, dark_gray, white, light_gray, light_gray, white, white, white,
+            light_gray, light_gray, white, dark_gray, dark_gray, dark_gray, dark_gray, dark_gray,
+            dark_gray, dark_gray, white, black, black, white, white, white, black, black, white,
+            dark_gray, dark_gray, white, white, white, dark_gray, dark_gray, white, light_gray,
+            light_gray, white, white, white, light_gray, light_gray, white, white, white, white,
+            white, white, white, white, white,
+        ];
+
+        let actual = read_tile(&mut bus, 0x8000);
+
+        for i in 0..64 {
+            assert_eq!(
+                expected[i], actual[i],
+                "pixel {} should be {:X} but is {:X}",
+                i, expected[i], actual[i]
+            );
+        }
+    }
+}
