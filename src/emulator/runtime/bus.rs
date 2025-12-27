@@ -47,6 +47,7 @@ impl Bus {
     pub fn write_byte(&mut self, addr: u16, content: u8) -> Result<(), BusError> {
         match addr {
             0x0..0x8000 => Self::mem_write(&mut self.rom, addr, content),
+            0x8000..=0x9FFF => Self::mem_write(&mut self.vram, addr - 0x8000, content),
             0xFF00..0xFF80 => match addr {
                 0xFF01 | 0xFF02 => {
                     let serial_int = &mut self.interrupts.get_mut(InterruptKind::Serial);
