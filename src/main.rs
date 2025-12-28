@@ -1,6 +1,9 @@
+use crate::app::BamegoyApp;
+
 pub mod app;
 pub mod emulator;
 
 fn main() {
-    app::gui_test();
+    let mut app = BamegoyApp::new();
+    app.run();
 }
