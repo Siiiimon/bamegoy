@@ -3,14 +3,15 @@ extern crate sdl2;
 use sdl2::Sdl;
 use sdl2::event::Event;
 use sdl2::keyboard::Keycode;
-use sdl2::pixels::Color;
-use sdl2::render::WindowCanvas;
+use sdl2::pixels::{Color, PixelFormatEnum};
+use sdl2::render::{Texture, WindowCanvas};
 use std::sync::mpsc::TryRecvError;
 use std::time::Duration;
 use std::{env, fs};
 
 use crate::emulator::Emulator;
 use crate::emulator::host::handle::Handle;
+use crate::emulator::runtime::ppu::{HEIGHT, WIDTH};
 
 pub struct BamegoyApp {
     emulator_handle: Handle,
@@ -33,11 +34,7 @@ impl BamegoyApp {
             .build()
             .unwrap();
 
-        let mut canvas = window.into_canvas().build().unwrap();
-
-        canvas.set_draw_color(Color::RGB(0, 255, 255));
-        canvas.clear();
-        canvas.present();
+        let canvas = window.into_canvas().build().unwrap();
 
         Self {
             emulator_handle: handle,
@@ -48,11 +45,15 @@ impl BamegoyApp {
 
     pub fn run(&mut self) {
         let mut event_pump = self.sdl_context.event_pump().unwrap();
-        let mut i = 0;
+        let texture_creator = self.canvas.texture_creator();
+        let mut frame_texture = texture_creator
+            .create_texture_streaming(PixelFormatEnum::RGBA8888, WIDTH as u32, HEIGHT as u32)
+            .unwrap();
+
         'running: loop {
-            i = (i + 1) % 255;
-            self.canvas.set_draw_color(Color::RGB(i, 64, 255 - i));
+            self.canvas.set_draw_color(Color::RGB(0, 0, 0));
             self.canvas.clear();
+
             for event in event_pump.poll_iter() {
                 match event {
                     Event::Quit { .. }
@@ -65,9 +66,18 @@ impl BamegoyApp {
             }
 
             self.handle_emulator_message();
+            Self::draw_frame(&self.emulator_handle, &mut frame_texture);
 
             self.canvas.present();
             ::std::thread::sleep(Duration::new(0, 1_000_000_000u32 / 60));
+        }
+    }
+
+    fn draw_frame(emulator_handle: &Handle, frame_texture: &mut Texture) {
+        if let Ok(frame) = emulator_handle.frame.lock() {
+            frame_texture
+                .update(None, bytemuck::cast_slice(&frame[..]), WIDTH * 4)
+                .unwrap();
         }
     }
 
