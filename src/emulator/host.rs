@@ -1,6 +1,12 @@
-use std::sync::mpsc::{Receiver, Sender, TryRecvError};
+use std::sync::{
+    Arc, Mutex,
+    mpsc::{Receiver, Sender, TryRecvError},
+};
 
-use crate::emulator::runtime::{Runtime, State};
+use crate::emulator::runtime::{
+    Runtime, State,
+    ppu::{HEIGHT, RGBA8888, WIDTH},
+};
 
 pub mod handle;
 pub mod policy;
@@ -19,11 +25,18 @@ pub enum EmulatorMessage {
 pub struct Host {
     sender: Sender<EmulatorMessage>,
     receiver: Receiver<DriverMessage>,
+    frame: Arc<Mutex<Box<[RGBA8888; WIDTH * HEIGHT]>>>,
 }
 
 impl Host {
     pub fn new(sender: Sender<EmulatorMessage>, receiver: Receiver<DriverMessage>) -> Self {
-        Self { sender, receiver }
+        // fixme: this is basically the handle, so we should have the host own the handle
+        // general todo would be to un-pub any mod we can
+        Self {
+            sender,
+            receiver,
+            frame: Arc::new(Mutex::new(Box::new([0u32; WIDTH * HEIGHT]))),
+        }
     }
 
     pub fn emit_message(&mut self, message: EmulatorMessage) {
@@ -51,5 +64,15 @@ impl Host {
                 self.emit_message(EmulatorMessage::Paused);
             }
         }
+    }
+
+    pub fn swap_frames(&mut self, new_frame: &Box<[RGBA8888; WIDTH * HEIGHT]>) {
+        if let Ok(mut shared_frame) = self.frame.lock() {
+            shared_frame.copy_from_slice(&new_frame[..]);
+        }
+    }
+
+    pub fn get_shared_frame(&self) -> Arc<Mutex<Box<[RGBA8888; WIDTH * HEIGHT]>>> {
+        Arc::clone(&self.frame)
     }
 }

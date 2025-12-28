@@ -1,7 +1,5 @@
 use crate::emulator::host::handle::Handle;
 use crate::emulator::host::{DriverMessage, EmulatorMessage, Host};
-use crate::emulator::runtime::bus::Bus;
-use crate::emulator::runtime::cpu::CPU;
 use crate::emulator::runtime::{Runtime, State};
 use std::{
     sync::mpsc::{Receiver, Sender, channel},
@@ -26,12 +24,9 @@ impl Emulator {
         sender: Sender<EmulatorMessage>,
         receiver: Receiver<DriverMessage>,
     ) -> Self {
-        let cpu = CPU::new(should_trace);
-        let bus = Bus::from_cartridge_rom(cartridge).unwrap();
-
         Self {
             host: Host::new(sender, receiver),
-            runtime: Runtime::new(cpu, bus),
+            runtime: Runtime::new(cartridge, should_trace),
         }
     }
 
@@ -45,6 +40,8 @@ impl Emulator {
             if let Some(message) = self.runtime.handle_current_state() {
                 self.host.emit_message(message);
             }
+
+            self.host.swap_frames(self.runtime.get_frame());
         }
     }
 
@@ -60,6 +57,7 @@ impl Emulator {
         let (emulator_tx, emulator_rx) = channel();
 
         let emulator = Self::new(cartridge, should_trace, emulator_tx, driver_rx);
+        let frame = emulator.host.get_shared_frame();
         // fixme: instead of cloning a mutable arc to the frontend, we should have the host module
         // deal with an abstraction to these submodules
         // let cpu_arc = emulator.cpu.clone();
@@ -73,6 +71,7 @@ impl Emulator {
         Handle {
             tx: driver_tx,
             rx: emulator_rx,
+            frame,
         }
     }
 }

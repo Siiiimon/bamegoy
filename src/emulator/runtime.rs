@@ -5,6 +5,7 @@ pub mod instruction;
 pub mod ppu;
 
 use crate::emulator::host::{EmulatorMessage, policy::Policy};
+use crate::emulator::runtime::ppu::{HEIGHT, PPU, RGBA8888, WIDTH};
 use crate::emulator::runtime::{bus::Bus, cpu::CPU};
 
 pub struct Runtime {
@@ -13,6 +14,7 @@ pub struct Runtime {
 
     cpu: CPU,
     bus: Bus,
+    ppu: PPU,
 }
 
 #[derive(PartialEq)]
@@ -22,12 +24,13 @@ pub enum State {
 }
 
 impl Runtime {
-    pub fn new(cpu: CPU, bus: Bus) -> Self {
+    pub fn new(cartridge: Vec<u8>, should_trace: bool) -> Self {
         Self {
             state: State::Paused,
             policy: None,
-            cpu,
-            bus,
+            cpu: CPU::new(should_trace),
+            bus: Bus::from_cartridge_rom(cartridge).unwrap(),
+            ppu: PPU::new(),
         }
     }
 
@@ -41,6 +44,7 @@ impl Runtime {
             State::Paused => None,
             State::Running => {
                 self.cpu.step(&mut self.bus);
+                self.ppu.render_frame(&mut self.bus);
 
                 if let Some(p) = &mut self.policy {
                     if p(&self.cpu, &self.bus) {
@@ -53,5 +57,9 @@ impl Runtime {
                 None
             }
         }
+    }
+
+    pub fn get_frame(&self) -> &Box<[RGBA8888; WIDTH * HEIGHT]> {
+        self.ppu.get_frame()
     }
 }
