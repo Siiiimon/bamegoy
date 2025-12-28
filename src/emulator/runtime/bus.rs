@@ -11,16 +11,18 @@ pub struct Bus {
     serial: io::serial::Serial,
     // fixme: interrupts shouldn't need to be pub
     pub interrupts: io::interrupts::Interrupts,
+    hram: Box<[u8]>,
 }
 
 impl Bus {
     pub fn new() -> Self {
         Self {
             rom: vec![0; 0x8000].into_boxed_slice(),
-            vram: vec![0; 0x4000].into_boxed_slice(),
-            ram: vec![0; 0x8000].into_boxed_slice(),
+            vram: vec![0; 0x2000].into_boxed_slice(),
+            ram: vec![0; 0x4000].into_boxed_slice(),
             serial: io::serial::Serial::default(),
             interrupts: io::interrupts::Interrupts::default(),
+            hram: vec![0; 0x7F].into_boxed_slice(),
         }
     }
 
@@ -38,11 +40,13 @@ impl Bus {
             0x0..=0x7FFF => Self::mem_read(&self.rom, addr),
             0x8000..=0x9FFF => Self::mem_read(&self.vram, addr - 0x8000),
             0xA000..=0xDFFF => Self::mem_read(&self.ram, addr - 0xA000),
+            0xE000..=0xFDFF => Self::mem_read(&self.ram, addr - 0xC000),
             0xFF00..0xFF80 => match addr {
                 0xFF01 | 0xFF02 => self.serial.read(addr),
                 0xFF0F | 0xFFFF => self.interrupts.read(addr),
                 _ => Err(BusError::Unimplemented(addr)),
             },
+            0xFF80..=0xFFFE => Self::mem_read(&self.hram, addr - 0xFF80),
             _ => Err(BusError::OutOfBounds(addr)),
         }
     }
@@ -52,6 +56,7 @@ impl Bus {
             0x0..0x8000 => Self::mem_write(&mut self.rom, addr, content),
             0x8000..=0x9FFF => Self::mem_write(&mut self.vram, addr - 0x8000, content),
             0xA000..=0xDFFF => Self::mem_write(&mut self.ram, addr - 0xA000, content),
+            0xE000..=0xFDFF => Self::mem_write(&mut self.ram, addr - 0xC000, content),
             0xFF00..0xFF80 => match addr {
                 0xFF01 | 0xFF02 => {
                     let serial_int = &mut self.interrupts.get_mut(InterruptKind::Serial);
@@ -60,6 +65,7 @@ impl Bus {
                 0xFF0F | 0xFFFF => self.interrupts.write(addr, content),
                 _ => Err(BusError::Unimplemented(addr)),
             },
+            0xFF80..=0xFFFE => Self::mem_write(&mut self.hram, addr - 0xFF80, content),
             _ => Err(BusError::OutOfBounds(addr)),
         }
     }
