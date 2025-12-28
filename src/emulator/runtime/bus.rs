@@ -64,10 +64,10 @@ impl Bus {
                     self.serial.write(addr, content, serial_int)
                 }
                 0xFF0F | 0xFFFF => self.interrupts.write(addr, content),
-                _ => Err(BusError::Unimplemented(addr)),
+                _ => Ok(()), //fixme: swallow any unimplemented io writes
             },
             0xFF80..=0xFFFE => Self::mem_write(&mut self.hram, addr - 0xFF80, content),
-            _ => Err(BusError::OutOfBounds(addr)),
+            _ => Ok(()), //fixme: swallow any unimplemented io writes
         }
     }
 
