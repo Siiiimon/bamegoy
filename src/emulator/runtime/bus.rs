@@ -99,17 +99,10 @@ impl Bus {
     pub fn push_word(&mut self, sp: &mut u16, content: u16) -> Result<(), BusError> {
         *sp -= 2;
 
-        if (*sp as usize) + 1 >= self.rom.len() {
-            return Err(BusError::OutOfBounds(*sp));
-        }
         self.write_word(*sp, content)
     }
 
     pub fn pop_word(&mut self, sp: &mut u16) -> Result<u16, BusError> {
-        if (*sp as usize) + 1 >= self.rom.len() {
-            return Err(BusError::OutOfBounds(*sp));
-        }
-
         let content = self.read_word(*sp)?;
 
         *sp += 2;
