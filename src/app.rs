@@ -9,9 +9,12 @@ use std::sync::mpsc::TryRecvError;
 use std::time::Duration;
 use std::{env, fs};
 
-use crate::emulator::host::{policy::{self}, DriverMessage};
 use crate::emulator::Emulator;
 use crate::emulator::host::handle::Handle;
+use crate::emulator::host::{
+    DriverMessage,
+    policy::{self},
+};
 use crate::emulator::runtime::ppu::{HEIGHT, WIDTH};
 
 pub struct BamegoyApp {
@@ -45,7 +48,10 @@ impl BamegoyApp {
     }
 
     pub fn run(&mut self) {
-        self.emulator_handle.tx.send(DriverMessage::Run(Some(policy::run_all()))).unwrap();
+        self.emulator_handle
+            .tx
+            .send(DriverMessage::Run(Some(policy::run_all())))
+            .unwrap();
 
         let mut event_pump = self.sdl_context.event_pump().unwrap();
         let texture_creator = self.canvas.texture_creator();
