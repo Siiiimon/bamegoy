@@ -14,19 +14,32 @@ pub const TILE_MAP_0: u16 = 0x9800;
 
 pub type RGBA8888 = u32;
 pub type Tile = Box<[RGBA8888; 8 * 8]>; // fixme: support 8 * 16 tile size
-pub type FrameBuffer = Box<[RGBA8888; WIDTH * HEIGHT]>;
+pub type FrameBuffer = Box<[RGBA8888; FRAME_ACTUAL_SIZE * FRAME_ACTUAL_SIZE]>;
 
 pub fn new_buffer() -> FrameBuffer {
-    Box::new([0u32; WIDTH * HEIGHT])
+    Box::new([0u32; FRAME_ACTUAL_SIZE * FRAME_ACTUAL_SIZE])
 }
 
-pub fn render_frame(bus: &mut Bus) {
+pub fn render_frame(bus: &mut Bus) -> Box<[RGBA8888; WIDTH * HEIGHT]> {
     // todo: respect priorities
     // render background
-    let _background = render_background(bus);
+    let background = render_background(bus);
     // render window
     // render objects
     // blit layers together
+    // crop frame
+    let mut lcd_frame = Box::new([0u32; WIDTH * HEIGHT]);
+    for y in 0..HEIGHT {
+        let canvas_start = y * 256;
+        let canvas_end = canvas_start + WIDTH;
+
+        let lcd_start = y * WIDTH;
+        let lcd_end = lcd_start + WIDTH;
+
+        lcd_frame[lcd_start..lcd_end].copy_from_slice(&background[canvas_start..canvas_end]);
+    }
+
+    lcd_frame
 }
 
 pub fn render_background(bus: &mut Bus) -> FrameBuffer {
