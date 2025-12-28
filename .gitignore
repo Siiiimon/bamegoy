@@ -3,3 +3,4 @@
 /roms/**/*.obj
 *.log
 .idea/**
+**/.DS_STORE

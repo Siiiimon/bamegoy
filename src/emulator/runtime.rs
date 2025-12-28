@@ -4,9 +4,15 @@ pub mod disassemble;
 pub mod instruction;
 pub mod ppu;
 
+use std::thread;
+use std::time::{Duration, Instant};
+
 use crate::emulator::host::{EmulatorMessage, policy::Policy};
 use crate::emulator::runtime::ppu::{HEIGHT, PPU, RGBA8888, WIDTH};
 use crate::emulator::runtime::{bus::Bus, cpu::CPU};
+
+const CYCLES_PER_FRAME: u32 = 70_224;
+const FRAME_DURATION: Duration = Duration::from_nanos(16_666_667);
 
 pub struct Runtime {
     state: State,
@@ -43,15 +49,24 @@ impl Runtime {
         match self.state {
             State::Paused => None,
             State::Running => {
-                self.cpu.step(&mut self.bus);
+                let frame_start = Instant::now();
+
+                for _ in 0..=CYCLES_PER_FRAME {
+                    self.cpu.step(&mut self.bus);
+
+                    if let Some(p) = &mut self.policy {
+                        if p(&self.cpu, &self.bus) {
+                            self.policy = None;
+                            self.state = State::Paused;
+                            return Some(EmulatorMessage::Paused);
+                        }
+                    }
+                }
                 self.ppu.render_frame(&mut self.bus);
 
-                if let Some(p) = &mut self.policy {
-                    if p(&self.cpu, &self.bus) {
-                        self.policy = None;
-                        self.state = State::Paused;
-                        return Some(EmulatorMessage::Paused);
-                    }
+                let elapsed = frame_start.elapsed();
+                if elapsed < FRAME_DURATION {
+                    thread::sleep(FRAME_DURATION - elapsed);
                 }
 
                 None
