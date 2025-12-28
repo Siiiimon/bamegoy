@@ -44,6 +44,7 @@ impl Bus {
             0xFF00..0xFF80 => match addr {
                 0xFF01 | 0xFF02 => self.serial.read(addr),
                 0xFF0F | 0xFFFF => self.interrupts.read(addr),
+                0xFF44 => Ok(0x94), //fixme: replace placeholder once we have a pixel fifo
                 _ => Err(BusError::Unimplemented(addr)),
             },
             0xFF80..=0xFFFE => Self::mem_read(&self.hram, addr - 0xFF80),
