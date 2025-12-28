@@ -48,16 +48,22 @@ impl Bus {
                 0xFF01 | 0xFF02 => self.serial.read(addr),
                 0xFF0F | 0xFFFF => self.interrupts.read(addr),
                 0xFF44 => Ok(0x94), //fixme: replace placeholder once we have a pixel fifo
-                _ => Err(BusError::Unimplemented(addr)),
+                _ => Ok(0x0),       //fixme: swallow any unimplemented io writes
             },
             0xFF80..=0xFFFE => Self::mem_read(&self.hram, addr - 0xFF80),
-            _ => Err(BusError::OutOfBounds(addr)),
+            _ => Ok(0x0), //fixme: swallow any unimplemented io writes
         }
     }
 
     pub fn write_byte(&mut self, addr: u16, content: u8) -> Result<(), BusError> {
         match addr {
-            0x0..0x8000 => Self::mem_write(&mut self.rom, addr, content),
+            0x0..0x8000 => {
+                println!(
+                    "4XX - THIS SHOULDN'T HAPPEN: we're writing to rom at {:#X}",
+                    addr
+                );
+                Ok(())
+            }
             0x8000..=0x9FFF => Self::mem_write(&mut self.vram, addr - 0x8000, content),
             0xA000..=0xDFFF => Self::mem_write(&mut self.ram, addr - 0xA000, content),
             0xE000..=0xFDFF => Self::mem_write(&mut self.ram, addr - 0xC000, content),
