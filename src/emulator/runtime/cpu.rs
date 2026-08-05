@@ -207,6 +207,19 @@ impl CPU {
             | 0o375 => {
                 return;
             }
+            0o313 => {
+                let suffix = match bus.read_byte(self.pc) {
+                    Ok(byte) => byte,
+                    Err(e) => {
+                        eprintln!("{}", e);
+                        return;
+                    }
+                };
+
+                match suffix {
+
+                }
+            }
             _ => {
                 unimplemented!("Opcode {:02X} not implemented yet", opcode);
             }

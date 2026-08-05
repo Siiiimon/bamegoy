@@ -58,11 +58,8 @@ impl Bus {
     pub fn write_byte(&mut self, addr: u16, content: u8) -> Result<(), BusError> {
         match addr {
             0x0..0x8000 => {
-                println!(
-                    "4XX - THIS SHOULDN'T HAPPEN: we're writing to rom at {:#X}",
-                    addr
-                );
-                Ok(())
+                // fixme: add MBC api
+                Err(BusError::Unimplemented(addr))
             }
             0x8000..=0x9FFF => Self::mem_write(&mut self.vram, addr - 0x8000, content),
             0xA000..=0xDFFF => Self::mem_write(&mut self.ram, addr - 0xA000, content),
@@ -92,8 +89,8 @@ impl Bus {
         let hi = (content >> 8) as u8;
         let lo = content as u8;
 
-        self.write_byte(addr, hi)?;
-        self.write_byte(addr + 1, lo)?;
+        self.write_byte(addr, lo)?;
+        self.write_byte(addr + 1, hi)?;
 
         Ok(())
     }

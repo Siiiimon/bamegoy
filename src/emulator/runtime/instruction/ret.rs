@@ -3,12 +3,6 @@ use crate::emulator::runtime::disassemble::Operand;
 use crate::emulator::runtime::{cpu, disassemble::Disasm};
 
 pub fn ret(cpu: &mut cpu::CPU, bus: &mut bus::Bus, opcode: u8) {
-    let addr = match bus.pop_word(&mut cpu.sp) {
-        Ok(addr) => addr,
-        Err(e) => {
-            panic!("Failed to pop return address: {}", e);
-        }
-    };
 
     let should_jump = match opcode >> 4 {
         2 => !cpu.flags.zero,
@@ -18,10 +12,18 @@ pub fn ret(cpu: &mut cpu::CPU, bus: &mut bus::Bus, opcode: u8) {
         _ => false,
     };
 
-    if should_jump || opcode == 0o311 | 0o331 {
+    if should_jump || opcode == 0o311 || opcode == 0o331 {
+        let addr = match bus.pop_word(&mut cpu.sp) {
+            Ok(addr) => addr,
+            Err(e) => {
+                panic!("Failed to pop return address: {}", e);
+            }
+        };
+
         if opcode == 0o331 {
             bus.interrupts.ime = true;
         }
+        println!("returned to addr: {:X?}", addr);
         cpu.pc = addr;
     } else {
         cpu.pc += 1;
